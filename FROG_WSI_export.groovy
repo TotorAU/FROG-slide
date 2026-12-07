@@ -27,7 +27,7 @@
  * CITATION
  * Si vous utilisez ce script dans un travail publié, merci de citer :
  * Uguen A, Uguen D, Le Rochais M et al."Des lames virtuelles allégées pour l'enseignement et l'archivage ciblé en Anatomie et Cytologie Pathologiques: un outil libre fondé sur l'annotation des régions d'intérêt dans le logiciel QuPath"
- * soumis pour publcation DOI du script :  DOI: 10.5281/zenodo.24946517
+ * soumis pour publcation DOI du script :  DOI: 10.5281/zenodo.24946517 
  *
  * AVERTISSEMENT
  * Outil destiné à l'enseignement et à la recherche. La lame FROG perd irréversiblement
