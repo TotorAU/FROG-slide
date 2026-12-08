@@ -1,6 +1,6 @@
-**Lame FROG** (*Frugal Resolution Outside Golden regions*) : script QuPath qui transforme une lame numérique entière (plusieurs gigaoctets) en une lame légère au format OME-TIFF pyramidal. La pleine résolution est conservée dans les régions annotées par le pathologiste, la résolution est réduite partout ailleurs.
+**Lame FROG** (*Frugal Resolution Outside Golden regions*) : script QuPath qui transforme une lame numérique entière (plusieurs gigaoctets) en une lame légère au format OME-TIFF ou TIFF pyramidal. La pleine résolution est conservée dans les régions annotées par le pathologiste, la résolution est réduite partout ailleurs.
 
-*English: QuPath script exporting whole slide images as lightweight FROG slides — annotation-guided multi-resolution OME-TIFF, with full resolution in annotated regions and reduced resolution elsewhere.*
+*English: QuPath script exporting whole slide images as lightweight FROG slides — annotation-guided multi-resolution OME-TIFF or TIFF, with full resolution in annotated regions and reduced resolution elsewhere.*
 
 ## À quoi ça sert
 
