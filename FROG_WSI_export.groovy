@@ -1,4 +1,4 @@
-/**
+/**NB: UPDATED V11.1 GROOVY FILE AVAILABLE
  * FROG-slide - Lame FROG (Frugal Resolution Outside Golden regions)
  * Export multi-résolution guidé par annotations, en OME-TIFF pyramidal
  * Version v11 - https://github.com/TotorAU/FROG-slide
