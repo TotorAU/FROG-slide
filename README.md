@@ -1,3 +1,4 @@
+<img src="docs/FROG-icon.png" alt="Logo FROG-slide" width="200">
 # FROG-slide
 
 Lame FROG (Frugal Resolution Outside Golden regions) : script QuPath qui transforme une lame numérique entière (plusieurs gigaoctets) en une lame légère au format TIFF pyramidal ou OME-TIFF. La pleine résolution est conservée dans les régions annotées par le pathologiste, la résolution est réduite partout ailleurs.
