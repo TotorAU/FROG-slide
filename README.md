@@ -1,4 +1,4 @@
-<img src="docs/FROG_icon.png" alt="Logo FROG-slide" width="200">
+<img src="FROG_icon.png" alt="Logo FROG-slide" width="200">
 
 # FROG-slide
 
