@@ -2,18 +2,7 @@
  * FROG-slide - Lame FROG (Frugal Resolution Outside Golden regions)
  * Export multi-résolution guidé par annotations, en TIFF ou OME-TIFF pyramidal
  * Version v11.1 - https://github.com/TotorAU/FROG-slide
- *
- * MODIFICATIONS (2026-12-08, v11 -> v11.1, compatibilité Cytomine) :
- *  - tuiles JPEG déclarées en YCbCr (PhotometricInterpretation = 6, avec YCbCrSubSampling
- *    et ReferenceBlackWhite), conformément au contenu réel des flux JPEG : la v11 les
- *    déclarait en RGB, ce que libtiff refuse ("Improper JPEG sampling factors") et que
- *    libvips affiche avec de fausses couleurs ; Cytomine échouait à la conversion ;
- *  - nouveau paramètre FORMAT_SORTIE : "TIFF" (défaut) = TIFF pyramidal classique, niveaux
- *    chaînés comme IFD principaux, lisible par Cytomine, OpenSlide, libvips et QuPath ;
- *    "OME" = OME-TIFF pyramidal (niveaux en SubIFD) comme en v11 ;
- *  - taille de pixel écrite aussi dans les balises TIFF XResolution / YResolution ;
- *  - horodatage par défaut sans points dans le nom de fichier (dd-HH-mm-ss).
- * --------------------------------------------------------------------------------------
+
  *
  * Copyright (C) 2026 [Arnaud Uguen, CHU de Brest, service d'Anatomie et Cytologie Pathologiques, Brest F-29220, France; Université de Brest, Inserm LBAI, UMR1227, Brest, France ]
  *
@@ -38,7 +27,7 @@
  * CITATION
  * Si vous utilisez ce script dans un travail publié, merci de citer :
  * Uguen A, Uguen D, Le Rochais M et al."Des lames virtuelles allégées pour l'enseignement et l'archivage ciblé en Anatomie et Cytologie Pathologiques: un outil libre fondé sur l'annotation des régions d'intérêt dans le logiciel QuPath"
- * soumis pour publcation DOI du script :  DOI: 10.5281/zenodo.24946517 
+ * soumis pour publcation DOI du script :  DOI: 10.5281/zenodo.24971661
  *
  * AVERTISSEMENT
  * Outil destiné à l'enseignement et à la recherche. La lame FROG perd irréversiblement
@@ -123,7 +112,7 @@ import javax.imageio.stream.ImageOutputStream
 import javax.imageio.stream.MemoryCacheImageOutputStream
 
 // Identification du script (reprise dans le rapport et dans les métadonnées du fichier)
-def    VERSION_SCRIPT  = "FROG-slide v11.1"
+def    VERSION_SCRIPT  = "FROG-slide v11.2"
 def    DEPOT_SCRIPT    = "https://github.com/TotorAU/FROG-slide"
 
 // ======================= PARAMÈTRES =======================
@@ -166,7 +155,7 @@ def    GROSSISSEMENT   = null
 
 // Horodatage ajouté au nom (jour-heure-minutes-secondes)
 // Éviter les points : certains logiciels (dont Cytomine) lisent mal les noms à points multiples
-def    FORMAT_HORODATAGE = "dd-HH-mm-ss"   // ex. "yyyy-MM-dd_HH-mm-ss" pour la date complète
+def    FORMAT_HORODATAGE = "yyyy-MM-dd_HH-mm-ss"   // ex. "yyyy-MM-dd_HH-mm-ss" pour la date complète
 
 // Format du fichier :
 //  "TIFF" = TIFF pyramidal classique (.tif), niveaux chaînés : s'ouvre dans Cytomine,
@@ -177,11 +166,12 @@ def    FORMAT_HORODATAGE = "dd-HH-mm-ss"   // ex. "yyyy-MM-dd_HH-mm-ss" pour la 
 //           Z-stacks et séries temporelles décrits dans les métadonnées OME.
 def    FORMAT_SORTIE   = "TIFF"
 
-// Pyramide de sortie
+// Pyramide de sortie (format "OME" uniquement : en format "TIFF", le script utilise
+// toujours des tuiles de 256 px et un facteur 2, la pyramide attendue par Cytomine)
 // 1024 = 4 fois moins de tuiles : export un peu plus rapide et fichier plus léger
 // (moins de pointeurs de tuiles), affichage légèrement moins fluide dans certains visualiseurs
 int    TAILLE_TUILE    = 512
-double FACTEUR_NIVEAUX = 4           // écart entre deux niveaux (2 ou 4)
+double FACTEUR_NIVEAUX = 2           // écart entre deux niveaux (2 recommandé ; 4 n'est pas lu comme pyramide par libvips)
 // Compression des images RGB : "JPEG" (léger) ou "ZLIB" (sans perte, beaucoup plus lourd).
 // La fluorescence est toujours en ZLIB, sans perte, pour ne pas fausser les intensités.
 def    COMPRESSION_RGB = "JPEG"
@@ -256,6 +246,9 @@ if (!formatOme && (!rgb || server.nZSlices() * server.nTimepoints() > 1)) {
     println "Format TIFF classique impossible pour cette image (fluorescence ou plusieurs plans Z / T) : export en OME-TIFF."
     formatOme = true
 }
+// TIFF classique : pyramide "normalisée" de Cytomine (tuiles 256 px, facteur 2)
+int tuileEffective = formatOme ? TAILLE_TUILE : 256
+double facteurEffectif = formatOme ? FACTEUR_NIVEAUX : 2d
 def sortie = buildFilePath(dossier, base + (formatOme ? ".ome.tif" : ".tif"))
 def sortieTxt = buildFilePath(dossier, base + ".txt")
 
@@ -312,8 +305,8 @@ ecrivain.jpeg = enJpeg
 ecrivain.qualiteJpeg = QUALITE_JPEG
 ecrivain.octetsParValeur = octetsParValeur
 ecrivain.formatValeur = formatValeur
-ecrivain.tuile = TAILLE_TUILE
-ecrivain.facteur = FACTEUR_NIVEAUX
+ecrivain.tuile = tuileEffective
+ecrivain.facteur = facteurEffectif
 ecrivain.nbThreads = NB_THREADS > 0 ? NB_THREADS : Runtime.getRuntime().availableProcessors()
 
 // Ordinateur utilisé (pour le rapport)
@@ -377,7 +370,7 @@ def dejaComptees = new HashSet<Long>()
 long octetsSansPartage = 0
 ecrivain.niveaux.each { nv ->
     double ds = nv.ds
-    double cote = TAILLE_TUILE * ds
+    double cote = tuileEffective * ds
     for (int i = 0; i < nv.tailles.length; i++) {
         long o = nv.tailles[i]
         octetsSansPartage += o
@@ -433,7 +426,7 @@ Paramètres
   Zones EXCL           : ${formesExcl.size()} zone(s), ${surface(annotExcl)} (effacées à tous les niveaux)
   DS fond              : ${fmtDs(DS_FOND)}  (tissu visible aux niveaux de DS >= ${fmtDs(dsFondVisible)}, vide en dessous)
   Format               : ${formatOme ? "OME-TIFF pyramidal (niveaux en SubIFD)" : "TIFF pyramidal classique (compatible Cytomine)"}
-  Compression          : ${descriptionCompression}, tuiles ${TAILLE_TUILE} px, facteur entre niveaux ${fmtDs(FACTEUR_NIVEAUX)}
+  Compression          : ${descriptionCompression}, tuiles ${tuileEffective} px, facteur entre niveaux ${fmtDs(facteurEffectif)}
 
 Tailles
   Fichier original     : ${humain(tailleOriginale)}
@@ -897,7 +890,12 @@ class EcrivainOmeTiff {
         return res;
     }
 
-    static int dimension(int pleine, double ds) { return (int) Math.max(1, Math.round(pleine / ds)); }
+    /**
+     * Dimension d'un niveau, arrondie à l'entier supérieur : pour un facteur 2, c'est la
+     * moitié arrondie au-dessus du niveau précédent, comme dans les pyramides de libvips,
+     * d'OpenSlide et de Cytomine (PIMS).
+     */
+    static int dimension(int pleine, double ds) { return (int) Math.max(1, Math.ceil(pleine / ds - 1e-9)); }
 
     void ecrire(String chemin, String xmlOme) throws Exception {
         List<Double> dss = downsamples();
